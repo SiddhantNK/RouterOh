@@ -1,13 +1,4 @@
-# 🗺️ ReRoute
 
-<img src="assets/dypimg.png" align="right" width="250" alt="ReRoute System Overview">
-
-Re-plans delivery routes when something goes wrong on the road.  
-Built for the **VORTEXA 3.0 Hackathon** by **Team FantasyIsland383**.
-
-<br clear="right">
-
-## 🚩 The Problem
 
 A delivery plan is only correct until the first thing goes wrong. A truck breaks down at 11:30, a road gets closed, a customer calls with an urgent order. The dispatcher ends up re-planning by hand over phone calls and a spreadsheet, and it is easy to overload a vehicle, miss a delivery window, or accidentally redo a stop that was already finished.
 
