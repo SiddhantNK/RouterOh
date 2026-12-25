@@ -341,4 +341,4 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 ---
 
-**Developed by [Siddhant Kale](https://github.com/SiddhantNK)**
+**Developed by [Sid](https://github.com/SiddhantNK)**
