@@ -1,206 +1,344 @@
+# RouterOh – Intelligent Delivery Route Planning & Dynamic Re-planning
 
+RouterOh is a delivery route optimization and dynamic re-planning system designed to handle unexpected disruptions during delivery operations.
 
+The system generates optimized delivery plans based on vehicle capacities, delivery time windows, and travel times. When an unexpected event occurs, such as a vehicle breakdown, road closure, or urgent delivery request, RouterOh evaluates the incident and recalculates the remaining routes while preserving completed deliveries.
 
+Built using Flutter, FastAPI, Google OR-Tools, and Gemini API, the application provides an integrated platform for delivery planning, incident management, and constraint-aware route optimization.
 
-The ReRoute mobile interface includes separate experiences for drivers and dispatchers.
+## Overview
 
-### Driver Panel
-| Driver Dashboard | Report Incident — Form | Report Incident — AI Parser |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/driver-dashboard.jpeg" width="220" alt="Driver Dashboard"> | <img src="docs/screenshots/reporting-screen-form-version.jpeg" width="220" alt="Driver Form"> | <img src="docs/screenshots/reporting-screen-ai-version.jpeg" width="220" alt="Driver Parser"> |
+Traditional delivery planning systems generate routes based on an initial set of conditions. However, real-world delivery operations are dynamic, and unexpected events can make an existing plan inefficient or impossible to follow.
 
-### Admin / Dispatcher Panel
-| Starting Screen | Route Map | Fleet Overview | Delivery Manifest |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/starting-login.jpeg" width="220" alt="Admin Dashboard"> | <img src="docs/screenshots/route-map.jpeg" width="220" alt="Route Map"> | <img src="docs/screenshots/fleet-overview.jpeg" width="220" alt="Fleet Overview"> | <img src="docs/screenshots/route-manifest.jpeg" width="220" alt="Manifest"> |
+RouterOh addresses this problem through an incident-driven re-planning workflow.
 
-## 🛠️ How it works
+Drivers can report disruptions through a mobile interface, while dispatchers review and approve incidents before the system modifies the delivery plan.
+
+## Key Features
+
+- **Dynamic Route Optimization:** Generates optimized delivery routes using Google OR-Tools with vehicle capacity and delivery time-window constraints.
+- **Incident Management:** Supports vehicle breakdowns, road closures, and urgent delivery requests.
+- **AI-Assisted Incident Parsing:** Uses Google's Gemini API to convert natural-language incident descriptions into structured reports.
+- **Dispatcher Approval Workflow:** Incidents require dispatcher confirmation before affecting the existing delivery plan.
+- **Constraint-Aware Re-planning:** Recalculates remaining deliveries while respecting vehicle capacities, time windows, and completed stops.
+- **Route Comparison:** Compares original and revised delivery plans.
+- **Delivery Status Tracking:** Classifies orders as Kept, Moved, or Broken, with explanations.
+- **Re-planning History:** Maintains records of incidents and resulting plan changes.
+
+## Screenshots
+
+### Driver Interface
+
+| Driver Dashboard | Incident Reporting | AI Incident Parser |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/driver-dashboard.jpeg" width="220" alt="Driver Dashboard"> | <img src="docs/screenshots/reporting-screen-form-version.jpeg" width="220" alt="Incident Reporting"> | <img src="docs/screenshots/reporting-screen-ai-version.jpeg" width="220" alt="AI Incident Parser"> |
+
+### Dispatcher Interface
+
+| Dashboard | Route Map | Fleet Overview | Delivery Manifest |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/starting-login.jpeg" width="220" alt="Dashboard"> | <img src="docs/screenshots/route-map.jpeg" width="220" alt="Route Map"> | <img src="docs/screenshots/fleet-overview.jpeg" width="220" alt="Fleet Overview"> | <img src="docs/screenshots/route-manifest.jpeg" width="220" alt="Delivery Manifest"> |
+
+## System Workflow
+
+1. Vehicles, delivery orders, and travel-time information are loaded into the system.
+2. Google OR-Tools generates an initial optimized delivery plan.
+3. Drivers report incidents through the mobile application.
+4. Natural-language reports can optionally be processed using Gemini.
+5. The backend validates the incident and stores it as pending.
+6. The dispatcher reviews, corrects, confirms, or rejects the incident.
+7. Once confirmed, the re-planning engine recalculates the remaining delivery routes.
+8. The revised plan is compared against the original plan.
+9. Delivery changes and incident history are stored for review.
+
+### Route Planning Constraints
+
+The re-planning engine follows these rules:
+
+- Completed delivery stops remain unchanged.
+- A failed vehicle cannot receive additional stops after its failure time.
+- Vehicle weight and volume capacities cannot be exceeded.
+- Re-planning cannot schedule deliveries before the incident time.
+- Road closures modify travel times in both directions until their expiration.
+- Shortest paths are recalculated after road closures.
+- Orders that cannot be assigned are marked as Broken, with the corresponding reason.
+
+## Architecture
 
 ```mermaid
 flowchart TD
-    A["Load vehicles, orders and travel times"] --> B["OR-Tools builds the original plan"]
-    B --> C{"Something goes wrong on the road"}
-    C --> D1["Driver fills in the form"]
-    C --> D2["Driver types it out, Gemini reads it"]
-    D1 --> E["Same incident record either way"]
-    D2 --> E
-    E --> F{"Backend checks the report"}
-    F -- "details missing" --> G["Ask the driver to fill the gap"]
-    G --> C
-    F -- "valid" --> H["Incident waits as Pending"]
-    H --> I{"Dispatcher decides"}
-    I -- "Reject" --> J["Plan stays as it is"]
-    I -- "Confirm, or correct then confirm" --> K["Apply the incident"]
-    K --> L["Re-plan the remaining stops"]
-    L --> M["Compare with the original: Kept, Moved, Broken"]
-    M --> N["Save the revised plan and history"]
+    A["Flutter Application"] -->|"REST / JSON"| B["FastAPI Backend"]
+
+    B --> C["Google OR-Tools"]
+    B --> D["Gemini API"]
+    B --> E[("Supabase PostgreSQL")]
+
+    C --> F["Route Planning Engine"]
+    F --> G["Dynamic Re-planning"]
+
+    D --> H["Incident Parser"]
+    H --> B
+
+    G --> I["Revised Delivery Plan"]
+    I --> J["Dispatcher Dashboard"]
 ```
 
-The checks in the second diamond: the vehicle exists, the location exists, the time is valid, and it isn't a duplicate of an incident already reported.
+### Technology Stack
 
-### Rules the planner follows
+| Component | Technology |
+|---|---|
+| Frontend | Flutter, Dart |
+| Backend | Python, FastAPI, Uvicorn |
+| Route Optimization | Google OR-Tools |
+| AI Incident Parser | Gemini API (`google-genai`) |
+| Database | Supabase PostgreSQL |
+| Communication | REST API, JSON |
+| Testing | pytest |
+| Configuration | python-dotenv |
 
-- Stops that are already finished never change.
-- A failed vehicle gets no new stops after its failure time.
-- No vehicle goes over its weight or volume limit.
-- Re-planning never schedules anything before the time of the incident.
-- A road closure adds travel time to that road in both directions (until the end time, or 60 minutes if none is given). Shortest paths are then recomputed, and confirmed closures stay applied on later re-plans until they expire.
-- An order that can't be placed is marked Broken with the reason (capacity, time window, or no vehicle available).
+## Current Implementation
 
-### Architecture
+The current implementation includes:
 
-```mermaid
-flowchart LR
-    App["Flutter app<br/>phone, web, desktop"] -->|"REST / JSON"| API["FastAPI backend"]
-    API --> Solver["OR-Tools solver<br/>and re-planner"]
-    API --> Parser["Gemini incident parser"]
-    API --> DB[("Supabase PostgreSQL")]
+- Initial delivery planning for 3 vehicles and 10 orders.
+- Vehicle capacity and delivery time-window constraints.
+- Arrival, waiting, and departure time calculations.
+- Driver-side incident reporting through forms.
+- AI-assisted incident parsing using Gemini.
+- Dispatcher-side incident approval and rejection.
+- Dynamic re-planning for breakdowns, road closures, and urgent orders.
+- Original versus revised plan comparison.
+- Route visualization and re-planning history.
+- Database-backed operation and in-memory demonstration mode.
+- Backend tests covering the solver, re-planner, and supporting services.
+
+### Current Limitations
+
+The following capabilities are not currently implemented:
+
+- Live GPS tracking.
+- Real-time traffic integration.
+- Automatic location detection.
+- Real-world road network integration.
+- Production-grade authentication and role-based access control.
+
+Travel times currently use a simulated matrix, and authentication on this branch uses a simple role-selection mechanism.
+
+## Getting Started
+
+### Prerequisites
+
+**Backend**
+- Python 3.10 or newer.
+- Supabase project (optional when using in-memory mode).
+- Gemini API key (optional, required for AI incident parsing).
+
+**Frontend**
+- Flutter stable.
+- Dart 3.13.5 or newer.
+- Android Studio for Android development.
+- Chrome for web development.
+
+### 1. Clone the Repository
+
+```bash
+git clone <your-repository-url>
+cd RouterOh
 ```
 
-## 🌟 MVP
+### 2. Set Up the Backend
 
-What works today:
-
-- **📅 Initial Planning:** 3 vehicles and 10 orders with capacity and time-window constraints.
-- **⏱️ Precise Timing:** Arrival, waiting, and departure times for every stop.
-- **📲 Driver App:** Incident reporting via form and AI-powered text parser.
-- **🖥️ Dispatcher Dashboard:** Manage pending incidents, confirm/reject, and re-plan.
-- **🔄 Smart Re-planning:** Handles breakdowns, closures, and urgent orders.
-- **📈 Plan Comparison:** Original vs. revised plans with status (Kept/Moved/Broken).
-- **🗺️ Visuals:** Route map and re-planning history.
-- **💾 Flexible Data:** Works with or without a database (in-memory demo mode).
-- **🧪 Robust Backend:** Comprehensive tests for solver, re-planner, and services.
-
-> **Note:** Left out on purpose: live GPS, live traffic, automatic location detection, real road maps. Travel times come from a simulated matrix, and sign-in on this branch is a simple role picker.
-
-## 💻 Tech Stack
-
-| Part | Technology |
-| :--- | :--- |
-| **App** | Flutter (Dart), `http`, `google_fonts` |
-| **Backend** | Python, FastAPI, Uvicorn |
-| **Route Optimization** | Google OR-Tools |
-| **Incident Parser** | Gemini API (`google-genai`) |
-| **Database** | Supabase PostgreSQL |
-| **Testing** | pytest |
-| **Config** | python-dotenv |
-
-## 📋 Requirements
-
-**Backend (any machine)**
-- Python 3.10 or newer
-- A Supabase project, or nothing at all: `REROUTE_REPO=memory` runs on built-in demo data.
-- A Gemini API key, only if you want the AI text parser.
-
-**App (all platforms)**
-- Flutter stable with Dart 3.13.5 or newer (see `reroute_app/pubspec.yaml`).
-- The backend running and reachable from the device.
-
-**On a phone**
-- Android: Android Studio with the Android SDK, plus an emulator or a real phone with USB debugging on.
-- iPhone: a Mac with Xcode (simulator or a real device).
-- A real phone and the laptop must be on the same Wi-Fi network.
-
-**On desktop or web**
-- Web: Chrome.
-- Windows: Visual Studio with the "Desktop development with C++" workload.
-- macOS: Xcode. Linux: the usual Flutter Linux build tools (`flutter doctor` tells you what is missing).
-
-## 🚀 Getting Started
-
-### 1. Backend
-
-From the repo root:
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-pip install google-genai           # only needed for the AI parser
+```
 
+Activate it:
+
+```bash
+# Windows
+.venv\Scripts\activate
+
+# Linux / macOS
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+pip install google-genai
+```
+
+Configure environment variables:
+
+```bash
+cp .env.example .env
+```
+
+Add the required Supabase and Gemini configuration to `.env`.
+
+Start the backend:
+
+```bash
 cd reroute-backend
-cp .env.example .env               # then fill it in
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-No Supabase yet? Start it in demo mode instead:
+For in-memory demonstration mode:
 
 ```bash
+# Linux / macOS
 REROUTE_REPO=memory uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-# PowerShell: $env:REROUTE_REPO="memory"; uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+# Windows PowerShell
+$env:REROUTE_REPO="memory"
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-API docs open at http://localhost:8000/docs.
+API documentation is available at:
 
-**Using Supabase:** in the SQL editor run `db/schema.sql`, then `db/migration_001.sql`, then `db/seed.sql`. Put `SUPABASE_URL` and the **service_role** key in `.env`. That key stays on the backend, never in the app. `GEMINI_API_KEY` goes there too if you want the parser.
+`http://localhost:8000/docs`
 
-### 2. App
+### 3. Configure the Database
+
+If using Supabase, execute the SQL files in this order:
+
+1. `db/schema.sql`
+2. `db/migration_001.sql`
+3. `db/seed.sql`
+
+Configure `SUPABASE_URL` and the service-role key in the backend `.env` file.
+
+**Important:** Keep the service-role key exclusively on the backend. Never expose it in the Flutter application.
+
+### 4. Run the Flutter Application
+
+Navigate to the application directory:
 
 ```bash
 cd reroute_app
 flutter pub get
-flutter run -d chrome              # web
-flutter run -d windows             # desktop (or macos / linux)
-flutter run                        # connected phone or emulator
 ```
 
-The app talks to `http://127.0.0.1:8000` by default. If the app is on another device, sign in, and when the home screen shows Offline use **Backend Connection** (also in the side menu) to change the address:
+Run on your preferred platform:
 
-| App runs on | Backend URL |
+```bash
+# Web
+flutter run -d chrome
+
+# Windows
+flutter run -d windows
+
+# Android / connected device
+flutter run
+```
+
+### 5. Configure Backend Connectivity
+
+The default backend address is:
+
+`http://127.0.0.1:8000`
+
+For other environments:
+
+| Environment | Backend URL |
 |---|---|
-| Chrome, Windows, macOS, Linux, iOS simulator | `http://127.0.0.1:8000` |
-| Android emulator | `http://10.0.2.2:8000` |
-| Real phone | `http://<your laptop's IP>:8000` |
+| Chrome / Desktop | `http://127.0.0.1:8000` |
+| Android Emulator | `http://10.0.2.2:8000` |
+| Physical Android Device | `http://<laptop-ip>:8000` |
 
-If a real phone can't connect, check that the laptop's firewall allows port 8000. For a release build on Android, the `INTERNET` permission also has to be added to `android/app/src/main/AndroidManifest.xml` (it is only in the debug and profile manifests right now), and plain `http://` may need to be allowed for the demo.
+For physical devices, ensure both the phone and development machine are connected to the same Wi-Fi network.
 
-### 3. Try the demo
+If a physical device cannot connect, check that the development machine's firewall allows port 8000.
 
-1. Sign in as **Dispatcher** and press the button that generates the initial plan.
-2. Sign out, sign in as **Driver** (pick a vehicle) and report a breakdown with the form.
-3. Report a second one by typing it out in the AI parser tab.
-4. Back as Dispatcher, open the pending incidents and confirm one.
-5. Open the revised plan: check what was Kept, Moved or Broken, and that finished stops didn't move.
+## Running the Application
 
-## 📡 Endpoints
+A typical workflow:
 
-| Endpoint | Description |
-| :--- | :--- |
-| `GET /health`, `GET /state` | Status and current data |
-| `POST /plans/initial` | Build the original plan |
-| `GET /plans`, `/plans/latest`, `/plans/{id}`, `/plans/{id}/compare` | Plans and comparisons |
-| `POST /incidents` | Report an incident (`source`: `FORM` or `AI_PARSER`) |
-| `POST /incidents/parse` | Free text to structured preview (not saved) |
-| `GET /incidents?status=PENDING`, `PATCH /incidents/{id}` | List and correct |
-| `POST /incidents/{id}/confirm`, `/reject` | Dispatcher decision |
-| `GET /history`, `POST /admin/reset` | History, and a reset for demo re-runs |
+1. Sign in as Dispatcher and generate the initial delivery plan.
+2. Sign in as Driver and select a vehicle.
+3. Report an incident using the reporting form or AI parser.
+4. Return to the Dispatcher interface.
+5. Review pending incidents and confirm or reject them.
+6. Open the revised delivery plan.
+7. Compare the original and revised routes and inspect the Kept, Moved, and Broken statuses.
 
-Times are `"HH:MM"` in JSON. A stop with `vehicle_id = null` is an unassigned order (Broken, with a reason).
+## API Endpoints
 
-## 🧪 Tests
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Backend health status |
+| GET | `/state` | Current application state |
+| POST | `/plans/initial` | Generate initial delivery plan |
+| GET | `/plans` | Retrieve delivery plans |
+| GET | `/plans/latest` | Retrieve latest plan |
+| GET | `/plans/{id}` | Retrieve a specific plan |
+| GET | `/plans/{id}/compare` | Compare delivery plans |
+| POST | `/incidents` | Submit an incident |
+| POST | `/incidents/parse` | Parse natural-language incident |
+| GET | `/incidents?status=PENDING` | Retrieve pending incidents |
+| PATCH | `/incidents/{id}` | Update incident information |
+| POST | `/incidents/{id}/confirm` | Confirm an incident |
+| POST | `/incidents/{id}/reject` | Reject an incident |
+| GET | `/history` | Retrieve re-planning history |
+| POST | `/admin/reset` | Reset demonstration data |
+
+Times are represented in `HH:MM` format in API requests and responses.
+
+## Testing
+
+Run the backend test suite:
 
 ```bash
 cd reroute-backend
 pytest -q
 ```
 
-## 📁 Project Layout
+The tests cover route optimization, re-planning logic, and supporting backend services.
 
+## Project Structure
+
+```text
+RouterOh/
+│
+├── reroute-backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── solver/
+│   │   ├── services/
+│   │   └── ...
+│   ├── db/
+│   └── tests/
+│
+├── reroute_app/
+│   ├── lib/
+│   │   ├── driver/
+│   │   ├── dispatcher/
+│   │   └── ...
+│   ├── android/
+│   └── pubspec.yaml
+│
+├── requirements.txt
+└── README.md
 ```
-reroute-backend/   FastAPI app, solver, re-planner, SQL (db/), tests
-reroute_app/       Flutter app (driver, dispatcher and history screens)
-requirements.txt   Python dependencies
-```
 
-## 👥 Team
+## Future Improvements
 
-**Team FantasyIsland383**
+Potential extensions include:
 
-- Fahim
-- Kartik
-- Ishan
-- [Siddhant](https://github.com/SiddhantNK)
+- Real-time GPS-based vehicle tracking.
+- Integration with live traffic and road network APIs.
+- Automated incident detection.
+- More advanced fleet optimization algorithms.
+- Improved authentication and authorization.
+- Deployment of the backend and database to production infrastructure.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+
+---
+
+**Developed by [Siddhant Kale](https://github.com/SiddhantNK)**
