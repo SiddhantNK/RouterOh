@@ -1,18 +1,6 @@
 
 
-A delivery plan is only correct until the first thing goes wrong. A truck breaks down at 11:30, a road gets closed, a customer calls with an urgent order. The dispatcher ends up re-planning by hand over phone calls and a spreadsheet, and it is easy to overload a vehicle, miss a delivery window, or accidentally redo a stop that was already finished.
 
-## ✨ What ReRoute Does
-
-Drivers report what happened from their phone. The dispatcher checks the report and confirms it. Then the planner rebuilds the remaining routes and shows exactly what changed and why.
-
-- **🚑 Three kinds of incident:** Vehicle breakdown, road closure, and urgent order.
-- **🤖 AI-Powered Reporting:** A short form, or plain text such as *"V02 broke down near C04 at 11:30, can't continue"*. Gemini reads the text and fills in the form; the driver can see and fix what it understood.
-- **👨‍✈️ Dispatcher in control:** Nothing changes in the plan until the dispatcher confirms the incident.
-- **⚙️ Reliable Planning:** The AI never plans routes. It only reads text. Routing, capacity checks, and time windows are handled by Google OR-Tools.
-- **📋 Clear Results:** Every order gets a verdict: **Kept** (unchanged), **Moved** (different vehicle or time), or **Broken** (can't be delivered), with a reason.
-
-## 📱 Screenshots
 
 The ReRoute mobile interface includes separate experiences for drivers and dispatchers.
 
